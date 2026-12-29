@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Garage">
 <meta name="theme-color" content="#0a0b0f">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:dark;--bg:#0a0b0f;--panel:#14161d;--ink:#f2f4f8;--mute:#8e96a8;--line:#252935;--brand:#5b8cff;--brand2:#8a5cff;--ok:#3ddc97;--warn:#ffb648;--bad:#ff6b81}
@@ -77,7 +78,7 @@ nav button svg{width:23px;height:23px;flex:none}
 /* wide screens: sidebar and columns */
 @media(min-width:900px){
   nav{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:20px 12px;border-top:0;border-right:1px solid var(--line)}
-  nav::before{content:'Garage';font-size:20px;font-weight:800;padding:0 12px 14px}
+  nav::before{content:'Garage';font-size:20px;font-weight:800;min-height:36px;line-height:36px;margin:0 12px 14px;padding-left:46px;background:url(icons/icon-192.png) left center/36px 36px no-repeat}
   nav button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:8px 12px;min-height:44px}
   main{max-width:1020px;margin:0 auto;padding:24px 28px 40px;box-sizing:content-box}
   body{padding-left:210px}

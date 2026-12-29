@@ -37,6 +37,10 @@ button.del{color:var(--bad)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .stats .panel{margin:0}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.car{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:start;margin-top:10px;padding:12px}
+.car svg,.car img{display:block;width:104px;height:64px;object-fit:cover;border-radius:8px}
+.car small{display:block;font-size:13px;font-weight:400;color:var(--mute);overflow-wrap:anywhere}
+.car small.warn{color:var(--warn)}.car small.bad{color:var(--bad)}
 .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .quick button{min-height:54px}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;text-align:start;font-weight:600;margin-top:8px}
@@ -125,12 +129,21 @@ function toast(msg,undo){
 const strip=()=>S.cars.length>1?`<div class="strip">${S.cars.map(c=>`<button class="chip" data-car="${esc(c.id)}" aria-pressed="${c.id===cur().id}">${picture(c)}${esc(carName(c))}</button>`).join('')}</div>`:'';
 const recRow=r=>`<button class="rec" data-rec="${esc(r.id)}"><span>${esc(r.type)}<small>${esc(long(r.date))}${r.mileage?' · '+mi(r.mileage):''}${r.shop?' · '+esc(r.shop):''}</small>${r.notes?`<small>${esc(r.notes)}</small>`:''}</span><span class="a">${usd(r.total)}<small>tax ${usd(r.tax)}</small></span></button>`;
 
+function carRow(c){
+  const o=oil(c), note=[];
+  if(o&&o.level!=='ok')note.push([o.level,o.level==='bad'?'Oil change due':'Oil change soon']);
+  for(const [label,d] of [['Insurance',c.insExp],['Registration',c.regExp]])if(d&&days(d)<=30)note.push(days(d)<0?['bad',label+' expired']:['warn',label+' expires '+long(d)]);
+  return `<button class="panel car" data-open="${esc(c.id)}">${picture(c)}<span>${esc(carName(c))}<small>${[c.plate?esc(c.plate):'',odometer(c)?mi(odometer(c)):''].filter(Boolean).join(' · ')}</small>${note.map(n=>`<small class="${n[0]}">${esc(n[1])}</small>`).join('')}</span></button>`;
+}
 function home(){
-  const c=cur();
-  if(!c)return `<h1>Garage</h1><div class="panel hero">${art('sedan',COLORS[0])}<p>Add your car, pick its picture, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
+  if(!S.cars.length)return `<h1>Garage</h1><div class="panel hero">${art('sedan',COLORS[0])}<p>Add your car, pick its picture, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
+  return `<h1>My cars</h1>${[...S.cars].sort((a,b)=>carName(a).localeCompare(carName(b))).map(carRow).join('')}<div class="row"><button data-a="addcar">Add a car</button></div>`;
+}
+function dash(){
+  const c=cur();if(!c)return home();
   const o=oil(c), list=recs(c);
   const next=o?`<div class="big ${o.level}">${o.level==='bad'?'Due now':o.atMiles?mi(o.left)+' left':'By '+esc(long(o.atDate))}</div><div class="mute">${o.atMiles?'at '+mi(o.atMiles)+' or ':''}${esc(long(o.atDate))}</div>`:'<div class="big">—</div><div class="mute">Log an oil change to start</div>';
-  return `${strip()}<h1>${esc(carName(c))}</h1><div class="panel hero">${picture(c)}</div>
+  return `<h1>${esc(carName(c))}</h1><div class="panel hero">${picture(c)}</div>
   <div class="stats"><div class="panel"><div class="mute">Next oil change</div>${next}</div>
   <div class="panel"><div class="mute">Odometer</div><div class="big">${odometer(c)?mi(odometer(c)):'—'}</div><button data-a="odo" style="min-height:32px;font-size:13px">Update</button></div></div>
   <div class="quick"><button class="pri" data-a="oil">+ Oil change</button><button data-a="fix">+ Repair / other</button></div>
@@ -203,11 +216,11 @@ function carForm(){
 /* A redraw would wipe what is being typed, so an open form is only redrawn on request,
    and Settings only when its contents change. */
 function render(force){
-  const html=form?(form.kind==='rec'?recForm():carForm()):({home,history,car:carInfo,settings}[view])();
+  const html=form?(form.kind==='rec'?recForm():carForm()):({home,dash,history,car:carInfo,settings}[view])();
   if(!force&&(form||html===painted))return;
   if(!force&&view==='settings'&&['g-repo','g-token'].includes(document.activeElement?.id)){$('g-msg').textContent=Sync.message;return}
   main.innerHTML=painted=html;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(view==='dash'?'home':view)));
 }
 const show=()=>{render(true);scrollTo(0,0)};
 const openRec=(r,id)=>{form={kind:'rec',id,data:{...r}};show()};
@@ -273,7 +286,7 @@ const A={
     d.id=form.id||db.collection('cars').doc().id;
     localStorage.setItem(CUR,d.id);
     await db.doc('cars/'+d.id).set(d);
-    form=null;view='home';show();
+    form=null;view='dash';show();
     // VINs before 1981 are shorter, so warn but still save
     toast(d.vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(d.vin)?'Saved. Check the VIN: it is normally 17 characters, with no I, O or Q.':'Car saved');
   },
@@ -303,6 +316,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||b.closest('.toast'))return;
   const d=b.dataset;
   if(d.v){view=d.v;form=null;show()}
+  else if(d.open){localStorage.setItem(CUR,d.open);view='dash';show()}
   else if(d.car){localStorage.setItem(CUR,d.car);render(true)}
   else if(d.rec){const r=S.records.find(x=>x.id===d.rec);if(r)openRec(r,r.id)}
   else if(d.body){form.data.body=d.body;delete form.data.photo;render(true)}

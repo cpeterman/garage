@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Garage</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garage">
+<meta name="theme-color" content="#14202e">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0c131c);--panel:light-dark(#fff,#161f2b);--ink:light-dark(#14202e,#eef1f5);--mute:light-dark(#5f6b7a,#9dabbd);--line:light-dark(#e2e5ea,#263446);--brand:light-dark(#1769d1,#4d9bf5);--ok:light-dark(#0b7d5c,#45d3a3);--warn:light-dark(#a35f00,#ffbf5c);--bad:light-dark(#c62f48,#ff7a8c)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:4px 0}h2{font-size:17px;margin:20px 0 8px}
+.mute{color:var(--mute);font-size:13px}
+.hidden{display:none!important}
+input,select,textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px}
+input[type=date]{-webkit-appearance:none;appearance:none}
+label{display:block;font-size:12px;color:var(--mute);margin:10px 0 3px}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+button.del{color:var(--bad)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.pair{display:flex;gap:8px}.pair>*{flex:1;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.panel h2{margin:0}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+.chip{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 4px 8px}
+.chip svg,.chip img{width:52px;height:30px;object-fit:cover;border-radius:6px}
+.chip[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.hero svg{display:block;width:100%;max-width:340px;margin:0 auto}
+.hero img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.big{font-size:24px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.stats .panel{margin:0}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.quick button{min-height:54px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;text-align:start;font-weight:600;margin-top:8px}
+.rec small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.rec .a{text-align:end}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gallery button{padding:6px 4px;font-size:12px;font-weight:500}
+.gallery svg{display:block;width:100%}
+.gallery button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:36px;height:36px;min-height:0;border-radius:50%;padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--brand);outline-offset:2px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10px 0 0}
+dt{color:var(--mute);font-size:13px}dd{margin:0;text-align:end;overflow-wrap:anywhere;user-select:all}
+dd a{color:var(--brand)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:var(--mute);font-size:13px}
+nav button[aria-current=true]{color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw;width:max-content}
+.toast button{background:none;color:inherit;border-color:currentColor;min-height:32px}
+</style>
+</head>
+<body>
+<main></main>
+<nav><button data-v="home">Home</button><button data-v="history">History</button><button data-v="car">Car info</button><button data-v="settings">Settings</button></nav>
+<script src="store.js"></script>
+<script>
+{
+const {db,Sync,Backup}=GR, $=id=>document.getElementById(id), main=document.querySelector('main');
+const S={cars:[],records:[]};
+let view='home', form=null, painted='';
+const CUR='gr-car';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const usd=n=>(+n||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const mi=n=>Math.round(+n||0).toLocaleString('en-US')+' mi';
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+const long=s=>s?new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'';
+const days=s=>Math.round((new Date(s+'T12:00')-new Date(today()+'T12:00'))/864e5);
+const addMonths=(s,m)=>{const d=new Date(s+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
+const TYPES=['Oil change','Repair','Tires','Brakes','Battery','Fluids','Filters','Inspection','Registration','Wash/detail','Other'];
+
+/* ---------- car pictures ---------- */
+const BODIES={
+  sedan:['Sedan','M10 62 Q10 47 26 45 L50 42 L70 24 Q74 21 80 21 H116 Q123 21 128 26 L146 42 L176 46 Q190 48 190 60 V66 H10Z','M58 41 L74 27 H95 V41Z M101 27 H118 L135 41 H101Z'],
+  coupe:['Coupe','M10 63 Q10 50 28 48 L60 44 L86 28 Q91 25 98 25 H112 Q122 25 134 33 L154 45 L180 49 Q190 51 190 61 V66 H10Z','M70 43 L89 31 Q92 29 97 29 H104 V43Z M110 29 H112 Q120 29 130 36 L139 43 H110Z'],
+  hatchback:['Hatchback','M14 62 Q14 46 30 44 L48 41 L68 23 Q72 20 78 20 H140 Q150 20 156 28 L174 48 Q180 52 180 60 V66 H14Z','M56 40 L72 26 H101 V40Z M107 26 H142 Q147 26 150 30 L158 40 H107Z'],
+  wagon:['Wagon','M8 62 Q8 47 24 45 L48 42 L68 24 Q72 21 78 21 H170 Q180 21 184 30 L190 46 Q192 50 192 58 V66 H8Z','M56 41 L72 27 H96 V41Z M102 27 H136 V41H102Z M142 27 H169 Q175 27 178 33 L181 41 H142Z'],
+  suv:['SUV','M12 62 V48 Q12 40 24 38 L48 35 L64 16 Q68 12 76 12 H166 Q178 12 181 22 L188 44 V66 H12Z','M57 34 L71 19 H98 V34Z M104 19 H138 V34H104Z M144 19 H167 Q173 19 175 25 L178 34 H144Z'],
+  offroad:['4x4','M18 63 V38 L52 36 L60 13 H168 Q174 13 174 19 V63Z M174 26 h10 v30 h-10Z','M66 19 H94 V35 H59Z M101 19 H132 V35 H101Z M139 19 H167 V35 H139Z'],
+  pickup:['Pickup','M8 64 V46 Q8 40 18 38 L40 35 L54 17 Q57 14 64 14 H106 Q114 14 114 22 V40 H192 V66 H8Z','M48 35 L60 20 H80 V35Z M86 20 H106 Q108 20 108 23 V35 H86Z'],
+  minivan:['Minivan','M10 62 V52 Q10 44 22 42 L38 39 L72 16 Q78 13 86 13 H168 Q182 13 186 28 L190 46 V66 H10Z','M50 37 L76 20 H96 V37Z M102 20 H138 V37H102Z M144 20 H168 Q176 20 179 28 L181 37 H144Z'],
+  van:['Cargo van','M10 64 V46 Q10 42 18 40 L30 37 L46 13 Q48 10 56 10 H186 Q192 10 192 18 V66 H10Z','M38 36 L51 16 H72 V36Z M78 16 H96 V36 H78Z']
+};
+const COLORS=['#d9363e','#1769d1','#14202e','#f2f3f5','#9aa3ad','#2e7d4f','#f0a21c','#7b4fc4','#7a4a32'];
+const art=(body,color)=>{const b=BODIES[body]||BODIES.sedan,c=COLORS.includes(color)?color:COLORS[1];
+  return `<svg viewBox="0 0 200 86" role="img" aria-label="${b[0]}"><path d="${b[1]}" fill="${c}" stroke="#8b95a3" stroke-width="1.5" stroke-linejoin="round"/><path d="${b[2]}" fill="#bfe0f5" stroke="#5d7488" stroke-width="1"/>`+
+  [52,150].map(x=>`<circle cx="${x}" cy="66" r="15" fill="#1d232b" stroke="#8b95a3" stroke-width="1.5"/><circle cx="${x}" cy="66" r="6.5" fill="#cfd5dc"/>`).join('')+'</svg>'};
+const picture=c=>c.photo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.photo)?`<img src="${c.photo}" alt="">`:art(c.body,c.color);
+
+/* ---------- data ---------- */
+const carName=c=>c.nickname||[c.year,c.make,c.model].filter(Boolean).join(' ')||'My car';
+const cur=()=>S.cars.find(c=>c.id===localStorage.getItem(CUR))||S.cars[0];
+const recs=c=>S.records.filter(r=>r.carId===c.id).sort((a,b)=>b.date.localeCompare(a.date)||(b.mileage||0)-(a.mileage||0));
+const odometer=c=>Math.max(0,+c.odometer||0,...recs(c).map(r=>+r.mileage||0));
+function oil(c){
+  const last=recs(c).find(r=>r.type==='Oil change');
+  if(!last)return null;
+  const every=+c.oilMiles||5000, months=+c.oilMonths||6;
+  const atMiles=last.mileage?last.mileage+every:0, atDate=addMonths(last.date,months);
+  const left=atMiles?atMiles-odometer(c):Infinity, d=days(atDate);
+  return {last,atMiles,atDate,left,d,level:left<=0||d<0?'bad':left<=500||d<=30?'warn':'ok'};
+}
+const due=s=>{if(!s)return'';const d=days(s);return d<0?`<span class="bad">Expired ${esc(long(s))}</span>`:d<=30?`<span class="warn">${esc(long(s))} (${d} day${d===1?'':'s'})</span>`:esc(long(s))};
+
+function toast(msg,undo){
+  document.querySelector('.toast')?.remove();
+  const t=document.createElement('div');t.className='toast';t.textContent=msg;
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=async()=>{t.remove();await undo()};t.appendChild(b)}
+  document.body.appendChild(t);setTimeout(()=>t.remove(),5000);
+}
+
+/* ---------- drawing ---------- */
+const strip=()=>S.cars.length>1?`<div class="strip">${S.cars.map(c=>`<button class="chip" data-car="${esc(c.id)}" aria-pressed="${c.id===cur().id}">${picture(c)}${esc(carName(c))}</button>`).join('')}</div>`:'';
+const recRow=r=>`<button class="rec" data-rec="${esc(r.id)}"><span>${esc(r.type)}<small>${esc(long(r.date))}${r.mileage?' · '+mi(r.mileage):''}${r.shop?' · '+esc(r.shop):''}</small>${r.notes?`<small>${esc(r.notes)}</small>`:''}</span><span class="a">${usd(r.total)}<small>tax ${usd(r.tax)}</small></span></button>`;
+
+function home(){
+  const c=cur();
+  if(!c)return `<h1>Garage</h1><div class="panel hero">${art('sedan',COLORS[0])}<p>Add your car, pick its picture, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
+  const o=oil(c), list=recs(c);
+  const next=o?`<div class="big ${o.level}">${o.level==='bad'?'Due now':o.atMiles?mi(o.left)+' left':'By '+esc(long(o.atDate))}</div><div class="mute">${o.atMiles?'at '+mi(o.atMiles)+' or ':''}${esc(long(o.atDate))}</div>`:'<div class="big">—</div><div class="mute">Log an oil change to start</div>';
+  return `${strip()}<h1>${esc(carName(c))}</h1><div class="panel hero">${picture(c)}</div>
+  <div class="stats"><div class="panel"><div class="mute">Next oil change</div>${next}</div>
+  <div class="panel"><div class="mute">Odometer</div><div class="big">${odometer(c)?mi(odometer(c)):'—'}</div><button data-a="odo" style="min-height:32px;font-size:13px">Update</button></div></div>
+  <div class="quick"><button class="pri" data-a="oil">+ Oil change</button><button data-a="fix">+ Repair / other</button></div>
+  ${c.insExp||c.regExp?`<div class="panel"><dl>${c.insExp?`<dt>Insurance</dt><dd>${due(c.insExp)}</dd>`:''}${c.regExp?`<dt>Registration</dt><dd>${due(c.regExp)}</dd>`:''}</dl></div>`:''}
+  ${list.length?'<h2>Recent</h2>'+list.slice(0,3).map(recRow).join(''):''}`;
+}
+function history(){
+  const c=cur();if(!c)return '<h1>History</h1><p class="mute">Add a car first.</p>';
+  const list=recs(c);let h='',y='';
+  for(const r of list){const k=r.date.slice(0,4);if(k!==y){y=k;const g=list.filter(x=>x.date.startsWith(k));h+=`<h2>${esc(k)} <span class="mute">${usd(r2(g.reduce((n,x)=>n+x.total,0)))} · tax ${usd(r2(g.reduce((n,x)=>n+x.tax,0)))}</span></h2>`}h+=recRow(r)}
+  return `${strip()}<h1>History</h1><div class="mute">${esc(carName(c))}</div>${h||'<p class="mute">Nothing logged yet.</p>'}
+  ${list.length?'<div class="row"><button data-a="csv">Save CSV</button></div>':''}`;
+}
+function carInfo(){
+  const c=cur();
+  if(!c)return '<h1>Car info</h1><button class="pri" data-a="addcar">Add a car</button>';
+  const block=(title,rows)=>{const r=rows.filter(x=>x[1]);return r.length?`<div class="panel"><h2>${title}</h2><dl>${r.map(x=>`<dt>${x[0]}</dt><dd>${x[1]}</dd>`).join('')}</dl></div>`:''};
+  return `${strip()}<h1>${esc(carName(c))}</h1><div class="panel hero">${picture(c)}</div>
+  ${block('Car',[['Year',esc(c.year)],['Make',esc(c.make)],['Model',esc(c.model)],['VIN',esc(c.vin)],['Plate',esc(c.plate)]])}
+  ${block('Insurance',[['Company',esc(c.insCo)],['Policy',esc(c.insPolicy)],['Phone',c.insPhone?`<a href="tel:${esc(c.insPhone.replace(/[^\d+]/g,''))}">${esc(c.insPhone)}</a>`:''],['Expires',due(c.insExp)]])}
+  ${block('Registration',[['Expires',due(c.regExp)]])}
+  ${block('Maintenance',[['Oil',esc(c.oilType)],['Oil amount',esc(c.oilCap)],['Oil filter',esc(c.oilFilter)],['Tire size',esc(c.tires)],['Change every',mi(+c.oilMiles||5000)+' / '+(+c.oilMonths||6)+' months']])}
+  ${c.notes?`<div class="panel" style="white-space:pre-wrap">${esc(c.notes)}</div>`:''}
+  <div class="row"><button class="pri" data-a="editcar">Edit</button><button data-a="addcar">Add another car</button></div>`;
+}
+function settings(){
+  const g=Sync.settings||{};
+  return `<h1>Settings</h1><div class="panel"><h2>Sync with GitHub</h2><p class="mute">Saves to <code>cars.json</code> in your private data repo, with a token that can read and write it. The token stays on this device.</p>
+  <label for="g-repo">Data repo</label><input id="g-repo" value="${esc(g.repo)}" placeholder="your-username/your-data-repo" autocapitalize="off" autocorrect="off">
+  <label for="g-token">Token</label><input id="g-token" type="password" autocomplete="off" placeholder="${g.token?'Saved on this device':''}">
+  <div class="row"><button class="pri" data-a="connect">Connect</button>${!Sync.connected&&other()?'<button data-a="same">Use the same as my other app</button>':''}${Sync.connected?'<button data-a="disconnect">Disconnect</button>':''}</div>
+  <p class="mute" id="g-msg">${esc(Sync.connected?(Sync.message||'Connected.'):'Not connected. Records are saved on this device only.')}</p></div>
+  <div class="panel"><h2>Backup</h2><div class="row"><button data-a="bkdown">Download</button><button data-a="bkup">Restore</button><input type="file" id="bk-file" accept=".json,application/json" class="hidden"></div></div>`;
+}
+
+/* ---------- forms ---------- */
+const field=(k,label,v,extra='')=>`<div><label for="f-${k}">${label}</label><input id="f-${k}" data-f="${k}" value="${esc(v)}" ${extra}></div>`;
+const money='inputmode="decimal" placeholder="0.00"';
+function recForm(){
+  const r=form.data;
+  return `<h1>${form.id?'Edit':'New'} ${r.type==='Oil change'?'oil change':'entry'}</h1><div class="mute">${esc(carName(cur()))}</div><div class="panel">
+  <label for="f-type">What was done</label><select id="f-type" data-f="type">${TYPES.map(t=>`<option ${t===r.type?'selected':''}>${t}</option>`).join('')}</select>
+  <div class="pair">${field('date','Date',r.date,'type="date"')}${field('mileage','Mileage',r.mileage||'','inputmode="numeric"')}</div>
+  <div class="pair">${field('cost','Cost before tax',r.cost||'',money)}${field('tax','Tax',r.tax||'',money)}</div>
+  <p class="big" id="f-total">Total ${usd(num(r.cost)+num(r.tax))}</p>
+  ${field('shop','Shop',r.shop)}
+  <label for="f-notes">Notes (parts, oil used, what was fixed)</label><textarea id="f-notes" data-f="notes" rows="3">${esc(r.notes)}</textarea>
+  <div class="row"><button class="pri" data-a="saverec">Save</button><button data-a="cancel">Cancel</button>${form.id?'<button class="del" data-a="delrec" style="margin-left:auto">Delete</button>':''}</div></div>`;
+}
+function carForm(){
+  const c=form.data;
+  return `<h1>${form.id?'Edit car':'Add a car'}</h1>
+  <div class="panel"><h2>Picture</h2><label>Body style</label><div class="gallery">${Object.entries(BODIES).map(([k,v])=>`<button data-body="${k}" aria-pressed="${!c.photo&&c.body===k}">${art(k,c.color)}${v[0]}</button>`).join('')}</div>
+  <label>Color</label><div class="sw">${COLORS.map((x,i)=>`<button data-color="${x}" style="background:${x}" aria-label="${['Red','Blue','Black','White','Silver','Green','Yellow','Purple','Brown'][i]}" aria-pressed="${c.color===x}"></button>`).join('')}</div>
+  ${c.photo?`<div class="hero" style="margin-top:10px">${picture(c)}</div>`:''}
+  <div class="row"><button data-a="photo">${c.photo?'Change photo':'Use my own photo'}</button>${c.photo?'<button class="del" data-a="nophoto">Remove photo</button>':''}<input type="file" id="ph-file" accept="image/*" class="hidden"></div></div>
+  <div class="panel"><h2>Car</h2>${field('nickname','Nickname',c.nickname,'placeholder="Optional"')}
+  <div class="pair">${field('year','Year',c.year,'inputmode="numeric" maxlength="4"')}${field('make','Make',c.make)}</div>${field('model','Model',c.model)}
+  ${field('vin','VIN',c.vin,'maxlength="17" autocapitalize="characters" autocorrect="off" spellcheck="false"')}
+  <div class="pair">${field('plate','Plate',c.plate,'autocapitalize="characters"')}${field('odometer','Current mileage',c.odometer||'','inputmode="numeric"')}</div></div>
+  <div class="panel"><h2>Insurance &amp; registration</h2>${field('insCo','Insurance company',c.insCo)}${field('insPolicy','Policy number',c.insPolicy,'autocorrect="off"')}${field('insPhone','Insurance phone',c.insPhone,'type="tel"')}
+  <div class="pair">${field('insExp','Insurance expires',c.insExp,'type="date"')}${field('regExp','Registration expires',c.regExp,'type="date"')}</div></div>
+  <div class="panel"><h2>Maintenance</h2><div class="pair">${field('oilType','Oil type',c.oilType,'placeholder="5W-30"')}${field('oilCap','Oil amount',c.oilCap,'placeholder="5 qt"')}</div>
+  <div class="pair">${field('oilFilter','Oil filter',c.oilFilter)}${field('tires','Tire size',c.tires)}</div>
+  <div class="pair">${field('oilMiles','Change every (miles)',c.oilMiles||5000,'inputmode="numeric"')}${field('oilMonths','or (months)',c.oilMonths||6,'inputmode="numeric"')}</div>
+  <label for="f-notes">Notes</label><textarea id="f-notes" data-f="notes" rows="3">${esc(c.notes)}</textarea></div>
+  <div class="row"><button class="pri" data-a="savecar">Save car</button><button data-a="cancel">Cancel</button>${form.id?'<button class="del" data-a="delcar" style="margin-left:auto">Delete car</button>':''}</div>`;
+}
+
+/* A redraw would wipe what is being typed, so an open form is only redrawn on request,
+   and Settings only when its contents change. */
+function render(force){
+  const html=form?(form.kind==='rec'?recForm():carForm()):({home,history,car:carInfo,settings}[view])();
+  if(!force&&(form||html===painted))return;
+  if(!force&&view==='settings'&&['g-repo','g-token'].includes(document.activeElement?.id)){$('g-msg').textContent=Sync.message;return}
+  main.innerHTML=painted=html;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view));
+}
+const show=()=>{render(true);scrollTo(0,0)};
+const openRec=(r,id)=>{form={kind:'rec',id,data:{...r}};show()};
+const newRec=type=>openRec({type,date:today(),mileage:'',cost:'',tax:'',shop:'',notes:'',carId:cur().id},null);
+const openCar=c=>{form={kind:'car',id:c?.id||null,data:c?{...c}:{body:'sedan',color:COLORS[1]}};show()};
+
+/* ---------- other apps on the same web address ---------- */
+function other(){for(const k of ['wm-github-v1','vm-github-v1'])try{const g=JSON.parse(localStorage.getItem(k));if(g?.repo&&g?.token)return g}catch(e){}return null}
+
+async function readPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    // small on purpose: every photo lives in cars.json, which must stay under GitHub's 1 MB
+    const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',.72);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function saveFile(name,text,type){
+  const file=new File([text],name,{type});
+  if(navigator.canShare?.({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);
+}
+function csv(c){
+  const q=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const rows=[['Car',carName(c)],['VIN',c.vin||''],[],['Date','Mileage','Type','Cost','Tax','Total','Shop','Notes'],
+    ...recs(c).reverse().map(r=>[r.date,r.mileage||'',r.type,r.cost.toFixed(2),r.tax.toFixed(2),r.total.toFixed(2),r.shop,r.notes])];
+  return rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+
+const A={
+  addcar:()=>openCar(null), editcar:()=>openCar(cur()),
+  oil:()=>newRec('Oil change'), fix:()=>newRec('Repair'),
+  cancel:()=>{form=null;show()},
+  async odo(){
+    const c=cur(),v=prompt('Current mileage',odometer(c)||'');if(v===null)return;
+    const n=Math.round(num(v));if(n<=0)return toast('Enter a mileage');
+    const low=Math.max(0,...recs(c).map(r=>r.mileage||0));
+    if(n<low)return toast('A logged entry already shows '+mi(low));
+    await db.doc('cars/'+c.id).set({...c,odometer:n});
+  },
+  async saverec(){
+    const d=form.data;
+    if(!d.date)return toast('Pick a date');
+    const cost=r2(num(d.cost)),tax=r2(num(d.tax)),mileage=Math.round(num(d.mileage));
+    if(cost<0||tax<0||mileage<0)return toast('Numbers can’t be negative');
+    if(d.type==='Oil change'&&!mileage)return toast('Enter the mileage');
+    const id=form.id||db.collection('records').doc().id;
+    await db.doc('records/'+id).set({...d,id,cost,tax,mileage,total:r2(cost+tax)});
+    form=null;show();toast('Saved');
+  },
+  async delrec(){
+    const ref=db.doc('records/'+form.id),old=(await ref.get()).data();
+    await ref.delete();form=null;show();toast('Entry deleted',()=>ref.set(old));
+  },
+  async savecar(){
+    const d={...form.data};
+    for(const k in d)if(typeof d[k]==='string'&&k!=='photo')d[k]=d[k].trim();
+    if(!(d.nickname||d.make||d.model))return toast('Enter a make, model or nickname');
+    d.vin=(d.vin||'').toUpperCase().replace(/\s/g,'');
+    d.odometer=Math.round(num(d.odometer));d.oilMiles=Math.round(num(d.oilMiles))||5000;d.oilMonths=Math.round(num(d.oilMonths))||6;
+    d.id=form.id||db.collection('cars').doc().id;
+    localStorage.setItem(CUR,d.id);
+    await db.doc('cars/'+d.id).set(d);
+    form=null;view='home';show();
+    // VINs before 1981 are shorter, so warn but still save
+    toast(d.vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(d.vin)?'Saved. Check the VIN: it is normally 17 characters, with no I, O or Q.':'Car saved');
+  },
+  async delcar(){
+    const c=cur(),mine=recs(c);
+    if(!confirm('Delete '+carName(c)+' and its '+mine.length+' record'+(mine.length===1?'':'s')+'?'))return;
+    for(const r of mine)await db.doc('records/'+r.id).delete();
+    await db.doc('cars/'+c.id).delete();
+    form=null;view='home';show();
+    toast('Car deleted',async()=>{await db.doc('cars/'+c.id).set(c);for(const r of mine)await db.doc('records/'+r.id).set(r)});
+  },
+  photo:()=>$('ph-file').click(),
+  nophoto:()=>{delete form.data.photo;render(true)},
+  csv:()=>saveFile('car-history-'+today()+'.csv',csv(cur()),'text/csv'),
+  async connect(){
+    const repo=$('g-repo').value.trim(),token=$('g-token').value.trim()||Sync.settings?.token;
+    if(!repo||!token)return toast('Enter the data repo and a token');
+    Sync.settings={...Sync.settings,repo,token,path:'cars.json'};await Sync.run();render(true);
+  },
+  async same(){const g=other();if(!g)return;Sync.settings={repo:g.repo,branch:g.branch,token:g.token,path:'cars.json'};await Sync.run();render(true)},
+  disconnect(){Sync.settings=null;render(true);toast('Disconnected')},
+  bkdown:()=>saveFile('garage-backup-'+today()+'.json',Backup.text(),'application/json'),
+  bkup:()=>$('bk-file').click()
+};
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||b.closest('.toast'))return;
+  const d=b.dataset;
+  if(d.v){view=d.v;form=null;show()}
+  else if(d.car){localStorage.setItem(CUR,d.car);render(true)}
+  else if(d.rec){const r=S.records.find(x=>x.id===d.rec);if(r)openRec(r,r.id)}
+  else if(d.body){form.data.body=d.body;delete form.data.photo;render(true)}
+  else if(d.color){form.data.color=d.color;render(true)}
+  else if(d.a)await A[d.a]();
+});
+main.addEventListener('input',e=>{
+  const k=e.target.dataset.f;if(!k||!form)return;
+  form.data[k]=e.target.value;
+  if(k==='cost'||k==='tax')$('f-total').textContent='Total '+usd(num(form.data.cost)+num(form.data.tax));
+});
+main.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.id==='ph-file'&&t.files[0]){const f=form;try{const p=await readPhoto(t.files[0]);if(form===f){f.data.photo=p;render(true)}}catch(err){toast('Could not read that image')}}
+  if(t.id==='bk-file'&&t.files[0]){try{toast('Restored '+Backup.restore(await t.files[0].text())+' items')}catch(err){toast(err.message)}t.value=''}
+});
+
+const list=snap=>snap.docs.map(d=>d.data());
+db.collection('cars').onSnapshot(s=>{S.cars=list(s);render()});
+db.collection('records').onSnapshot(s=>{S.records=list(s);render()});
+Sync.on(()=>{if(view==='settings')render()});
+render(true);Sync.soon(300);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>

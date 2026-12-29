@@ -1,5 +1,5 @@
 /* Lets the app open with no signal. Files are fetched fresh when online. GitHub calls are never cached. */
-const VERSION = 'gr-3';
+const VERSION = 'gr-4';
 const FILES = ['./', './index.html', './store.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 // Only clear this app's old caches: other apps share this web address.

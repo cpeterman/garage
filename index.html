@@ -119,7 +119,9 @@ const picture=c=>c.photo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.photo)?`<i
 
 /* ---------- data ---------- */
 const carName=c=>c.nickname||[c.year,c.make,c.model].filter(Boolean).join(' ')||'My car';
-const cur=()=>S.cars.find(c=>c.id===localStorage.getItem(CUR))||S.cars[0];
+const byName=a=>[...a].sort((x,y)=>carName(x).localeCompare(carName(y)));
+const active=()=>byName(S.cars.filter(c=>!c.archived));
+const cur=()=>S.cars.find(c=>c.id===localStorage.getItem(CUR))||active()[0]||S.cars[0];
 const recs=c=>S.records.filter(r=>r.carId===c.id).sort((a,b)=>b.date.localeCompare(a.date)||(b.mileage||0)-(a.mileage||0));
 const odometer=c=>Math.max(0,+c.odometer||0,...recs(c).map(r=>+r.mileage||0));
 function oil(c){
@@ -140,24 +142,25 @@ function toast(msg,undo){
 }
 
 /* ---------- drawing ---------- */
-const strip=()=>S.cars.length>1?`<div class="strip">${S.cars.map(c=>`<button class="chip" data-car="${esc(c.id)}" aria-pressed="${c.id===cur().id}">${picture(c)}${esc(carName(c))}</button>`).join('')}</div>`:'';
+const strip=()=>{const a=active(),c0=cur();if(c0?.archived)a.push(c0);return a.length>1?`<div class="strip">${a.map(c=>`<button class="chip" data-car="${esc(c.id)}" aria-pressed="${c.id===cur().id}">${picture(c)}${esc(carName(c))}</button>`).join('')}</div>`:''};
 const recRow=r=>`<button class="rec" data-rec="${esc(r.id)}"><span>${esc(r.type)}<small>${esc(long(r.date))}${r.mileage?' · '+mi(r.mileage):''}${r.shop?' · '+esc(r.shop):''}</small>${r.notes?`<small>${esc(r.notes)}</small>`:''}</span><span class="a">${usd(r.total)}<small>tax ${usd(r.tax)}</small></span></button>`;
 
 function carRow(c){
-  const o=oil(c), note=[];
+  const o=c.archived?null:oil(c), note=[];
   if(o&&o.level!=='ok')note.push([o.level,o.level==='bad'?'Oil change due':'Oil change soon']);
-  for(const [label,d] of [['Insurance',c.insExp],['Registration',c.regExp]])if(d&&days(d)<=30)note.push(days(d)<0?['bad',label+' expired']:['warn',label+' expires '+long(d)]);
+  for(const [label,d] of c.archived?[]:[['Insurance',c.insExp],['Registration',c.regExp]])if(d&&days(d)<=30)note.push(days(d)<0?['bad',label+' expired']:['warn',label+' expires '+long(d)]);
   return `<button class="panel car" data-open="${esc(c.id)}">${picture(c)}<span>${esc(carName(c))}<small>${[c.plate?esc(c.plate):'',odometer(c)?mi(odometer(c)):''].filter(Boolean).join(' · ')}</small>${note.map(n=>`<small class="${n[0]}">${esc(n[1])}</small>`).join('')}</span></button>`;
 }
 function home(){
   if(!S.cars.length)return `<h1>Garage</h1><div class="panel hero">${art('sedan',COLORS[0])}<p>Add your car, pick its picture, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
-  return `<h1>My cars</h1>${[...S.cars].sort((a,b)=>carName(a).localeCompare(carName(b))).map(carRow).join('')}<div class="row"><button data-a="addcar">Add a car</button></div>`;
+  const old=byName(S.cars.filter(c=>c.archived));
+  return `<h1>My cars</h1>${active().map(carRow).join('')||'<p class="mute">All your cars are archived.</p>'}<div class="row"><button data-a="addcar">Add a car</button></div>${old.length?'<h2 class="mute">Archived</h2>'+old.map(carRow).join(''):''}`;
 }
 function dash(){
   const c=cur();if(!c)return home();
   const o=oil(c), list=recs(c);
   const next=o?`<div class="big ${o.level}">${o.level==='bad'?'Due now':o.atMiles?mi(o.left)+' left':'By '+esc(long(o.atDate))}</div><div class="mute">${o.atMiles?'at '+mi(o.atMiles)+' or ':''}${esc(long(o.atDate))}</div>`:'<div class="big">—</div><div class="mute">Log an oil change to start</div>';
-  return `<h1>${esc(carName(c))}</h1><div class="panel hero">${picture(c)}</div>
+  return `<h1>${esc(carName(c))}</h1>${c.archived?'<div class="panel"><b>Archived</b><div class="row"><button data-a="unarchive">Bring back</button></div></div>':''}<div class="panel hero">${picture(c)}</div>
   <div class="stats"><div class="panel"><div class="mute">Next oil change</div>${next}</div>
   <div class="panel"><div class="mute">Odometer</div><div class="big">${odometer(c)?mi(odometer(c)):'—'}</div><button data-a="odo" style="min-height:32px;font-size:13px">Update</button></div></div>
   <div class="quick"><button class="pri" data-a="oil">+ Oil change</button><button data-a="fix">+ Repair / other</button></div>
@@ -181,7 +184,9 @@ function carInfo(){
   ${block('Registration',[['Expires',due(c.regExp)]])}
   ${block('Maintenance',[['Oil',esc(c.oilType)],['Oil amount',esc(c.oilCap)],['Oil filter',esc(c.oilFilter)],['Tire size',esc(c.tires)],['Change every',mi(+c.oilMiles||5000)+' / '+(+c.oilMonths||6)+' months']])}
   ${c.notes?`<div class="panel" style="white-space:pre-wrap">${esc(c.notes)}</div>`:''}
-  <div class="row"><button class="pri" data-a="editcar">Edit</button><button data-a="addcar">Add another car</button></div>`;
+  <div class="row"><button class="pri" data-a="editcar">Edit</button><button data-a="addcar">Add another car</button></div>
+  <div class="row"><button data-a="${c.archived?'unarchive':'archive'}">${c.archived?'Bring back from archive':'Archive car'}</button><button class="del" data-a="delcar">Delete car</button></div>
+  <p class="mute">Archive a car you no longer drive: its history is kept. Delete removes the car and its records.</p>`;
 }
 function settings(){
   const g=Sync.settings||{};
@@ -303,6 +308,17 @@ const A={
     form=null;view='dash';show();
     // VINs before 1981 are shorter, so warn but still save
     toast(d.vin&&!/^[A-HJ-NPR-Z0-9]{17}$/.test(d.vin)?'Saved. Check the VIN: it is normally 17 characters, with no I, O or Q.':'Car saved');
+  },
+  async archive(){
+    const ref=db.doc('cars/'+cur().id),c=(await ref.get()).data();
+    await ref.set({...c,archived:true});
+    localStorage.removeItem(CUR);view='home';show();
+    toast(carName(c)+' archived',()=>ref.set(c));
+  },
+  async unarchive(){
+    const c=cur();localStorage.setItem(CUR,c.id);
+    const {archived,...rest}=c;await db.doc('cars/'+c.id).set(rest);
+    toast(carName(c)+' is back');
   },
   async delcar(){
     const c=cur(),mine=recs(c);

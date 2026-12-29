@@ -130,7 +130,7 @@ function carRow(c){
   const o=c.archived?null:oil(c), note=[];
   if(o&&o.level!=='ok')note.push([o.level,o.level==='bad'?'Oil change due':'Oil change soon']);
   for(const [label,d] of c.archived?[]:[['Insurance',c.insExp],['Registration',c.regExp]])if(d&&days(d)<=30)note.push(days(d)<0?['bad',label+' expired']:['warn',label+' expires '+long(d)]);
-  return `<button class="panel car" data-open="${esc(c.id)}">${picture(c)}<span>${esc(carName(c))}<small>${[c.plate?esc(c.plate):'',odometer(c)?mi(odometer(c)):''].filter(Boolean).join(' · ')}</small>${note.map(n=>`<small class="${n[0]}">${esc(n[1])}</small>`).join('')}</span></button>`;
+  return `<button class="panel car" data-open="${esc(c.id)}">${picture(c)}<span>${esc(carName(c))}${c.nickname&&(c.year||c.make||c.model)?`<small>${esc([c.year,c.make,c.model].filter(Boolean).join(' '))}</small>`:''}<small>${[c.plate?esc(c.plate):'',odometer(c)?mi(odometer(c)):''].filter(Boolean).join(' · ')}</small>${note.map(n=>`<small class="${n[0]}">${esc(n[1])}</small>`).join('')}</span></button>`;
 }
 function home(){
   if(!S.cars.length)return `<h1>Garage</h1><div class="panel hero">${CAMERA}<p>Add your car and a photo of it, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;

@@ -179,7 +179,7 @@ function settings(){
   <label for="g-token">Token</label><input id="g-token" type="password" autocomplete="off" placeholder="${g.token?'Saved on this device':''}">
   <div class="row"><button class="pri" data-a="connect">Connect</button>${!Sync.connected&&other()?'<button data-a="same">Use the same as my other app</button>':''}${Sync.connected?'<button data-a="disconnect">Disconnect</button>':''}</div>
   <p class="mute" id="g-msg">${esc(Sync.connected?(Sync.message||'Connected.'):'Not connected. Records are saved on this device only.')}</p></div>
-  <div class="panel"><h2>Backup</h2><div class="row"><button data-a="bkdown">Download</button><button data-a="bkup">Restore</button><input type="file" id="bk-file" accept=".json,application/json" class="hidden"></div></div>`;
+  <div class="panel"><h2>Backup</h2><div class="row"><button data-a="bkdown">Download</button><button data-a="bkup">Restore</button><input type="file" id="bk-file" accept=".json,application/json" class="hidden"></div></div>${S.cars.some(unshrunk)?'<div class="panel"><h2>Photos</h2><p class="mute">Some photos are larger than they need to be.</p><div class="row"><button data-a="shrink">Shrink photos</button></div></div>':''}`;
 }
 
 /* ---------- forms ---------- */
@@ -231,15 +231,17 @@ const openCar=c=>{form={kind:'car',id:c?.id||null,data:c?{...c}:{}};show()};
 /* ---------- other apps on the same web address ---------- */
 function other(){for(const k of ['wm-github-v1','vm-github-v1'])try{const g=JSON.parse(localStorage.getItem(k));if(g?.repo&&g?.token)return g}catch(e){}return null}
 
+// small on purpose: every photo lives in cars.json and in this browser's limited storage
+const unshrunk=c=>!!c.photo&&!c.small&&c.photo.length>20000;   // saved by an older version
+async function shrink(src){
+  const img=new Image();img.src=src;await img.decode();
+  const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.6);
+}
 async function readPhoto(file){
   const url=URL.createObjectURL(file);
-  try{
-    const img=new Image();img.src=url;await img.decode();
-    // small on purpose: every photo lives in cars.json, which must stay under GitHub's 1 MB
-    const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement('canvas');
-    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',.72);
-  }finally{URL.revokeObjectURL(url)}
+  try{return await shrink(url)}finally{URL.revokeObjectURL(url)}
 }
 async function saveFile(name,text,type){
   const file=new File([text],name,{type});
@@ -310,6 +312,13 @@ const A={
     form=null;view='home';show();
     toast('Car deleted',async()=>{await db.doc('cars/'+c.id).set(c);for(const r of mine)await db.doc('records/'+r.id).set(r)});
   },
+  async shrink(){
+    let n=0,saved=0;
+    for(const c of S.cars.filter(unshrunk)){
+      try{const p=await shrink(c.photo);const better=p.length<c.photo.length;if(better){saved+=c.photo.length-p.length;n++}await db.doc('cars/'+c.id).set({...c,photo:better?p:c.photo,small:true})}catch(e){}
+    }
+    render(true);toast(n?'Shrank '+n+' photo'+(n===1?'':'s')+', saved '+Math.round(saved/1024)+' KB':'Photos are already as small as they get');
+  },
   photo:()=>$('ph-file').click(),
   nophoto:()=>{delete form.data.photo;render(true)},
   csv:()=>saveFile('car-history-'+today()+'.csv',csv(cur()),'text/csv'),
@@ -340,7 +349,7 @@ main.addEventListener('input',e=>{
 });
 main.addEventListener('change',async e=>{
   const t=e.target;
-  if(t.id==='ph-file'&&t.files[0]){const f=form;try{const p=await readPhoto(t.files[0]);if(form===f){f.data.photo=p;render(true)}}catch(err){toast('Could not read that image')}}
+  if(t.id==='ph-file'&&t.files[0]){const f=form;try{const p=await readPhoto(t.files[0]);if(form===f){f.data.photo=p;f.data.small=true;render(true)}}catch(err){toast('Could not read that image')}}
   if(t.id==='bk-file'&&t.files[0]){try{toast('Restored '+Backup.restore(await t.files[0].text())+' items')}catch(err){toast(err.message)}t.value=''}
 });
 

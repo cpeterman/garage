@@ -30,15 +30,17 @@ button.del{color:var(--bad)}
 .panel h2{margin:0}
 .strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
 .chip{flex:none;display:flex;align-items:center;gap:8px;padding:4px 14px 4px 8px}
+.chip svg{color:var(--mute)}
 .chip svg,.chip img{width:52px;height:30px;object-fit:cover;border-radius:6px}
 .chip[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
-.hero svg{display:block;width:100%;max-width:340px;margin:0 auto}
+.hero svg{display:block;width:72px;height:72px;margin:18px auto;color:var(--mute)}
 .hero img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 .big{font-size:24px;font-weight:700}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .stats .panel{margin:0}
 .ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
 .car{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:start;margin-top:10px;padding:12px}
+.car svg{color:var(--mute);padding:14px}
 .car svg,.car img{display:block;width:104px;height:64px;object-fit:cover;border-radius:8px}
 .car small{display:block;font-size:13px;font-weight:400;color:var(--mute);overflow-wrap:anywhere}
 .car small.warn{color:var(--warn)}.car small.bad{color:var(--bad)}
@@ -47,13 +49,6 @@ button.del{color:var(--bad)}
 .rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;text-align:start;font-weight:600;margin-top:8px}
 .rec small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 .rec .a{text-align:end}
-.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.gallery button{padding:6px 4px;font-size:12px;font-weight:500}
-.gallery svg{display:block;width:100%}
-.gallery button[aria-pressed=true]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand)}
-.sw{display:flex;flex-wrap:wrap;gap:8px}
-.sw button{width:36px;height:36px;min-height:0;border-radius:50%;padding:0}
-.sw button[aria-pressed=true]{outline:3px solid var(--brand);outline-offset:2px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:10px 0 0}
 dt{color:var(--mute);font-size:13px}dd{margin:0;text-align:end;overflow-wrap:anywhere;user-select:all}
 dd a{color:var(--brand)}
@@ -63,7 +58,7 @@ nav button[aria-current=true]{color:var(--brand);background:color-mix(in srgb,va
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;z-index:9;max-width:92vw;width:max-content}
 .toast button{background:none;color:inherit;border-color:currentColor;min-height:32px}
 h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
-.panel,.rec,.gallery button{background:linear-gradient(160deg,#191c25,#12141a)}
+.panel,.rec{background:linear-gradient(160deg,#191c25,#12141a)}
 .panel,.rec{border-radius:20px;box-shadow:0 10px 30px rgb(0 0 0/.35)}
 .big{letter-spacing:-.02em}
 input,select,textarea{background:#0e1016;border-radius:12px}
@@ -99,23 +94,9 @@ const days=s=>Math.round((new Date(s+'T12:00')-new Date(today()+'T12:00'))/864e5
 const addMonths=(s,m)=>{const d=new Date(s+'T12:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return iso(d)};
 const TYPES=['Oil change','Repair','Tires','Brakes','Battery','Fluids','Filters','Inspection','Registration','Wash/detail','Other'];
 
-/* ---------- car pictures ---------- */
-const BODIES={
-  sedan:['Sedan','M10 62 Q10 47 26 45 L50 42 L70 24 Q74 21 80 21 H116 Q123 21 128 26 L146 42 L176 46 Q190 48 190 60 V66 H10Z','M58 41 L74 27 H95 V41Z M101 27 H118 L135 41 H101Z'],
-  coupe:['Coupe','M10 63 Q10 50 28 48 L60 44 L86 28 Q91 25 98 25 H112 Q122 25 134 33 L154 45 L180 49 Q190 51 190 61 V66 H10Z','M70 43 L89 31 Q92 29 97 29 H104 V43Z M110 29 H112 Q120 29 130 36 L139 43 H110Z'],
-  hatchback:['Hatchback','M14 62 Q14 46 30 44 L48 41 L68 23 Q72 20 78 20 H140 Q150 20 156 28 L174 48 Q180 52 180 60 V66 H14Z','M56 40 L72 26 H101 V40Z M107 26 H142 Q147 26 150 30 L158 40 H107Z'],
-  wagon:['Wagon','M8 62 Q8 47 24 45 L48 42 L68 24 Q72 21 78 21 H170 Q180 21 184 30 L190 46 Q192 50 192 58 V66 H8Z','M56 41 L72 27 H96 V41Z M102 27 H136 V41H102Z M142 27 H169 Q175 27 178 33 L181 41 H142Z'],
-  suv:['SUV','M12 62 V48 Q12 40 24 38 L48 35 L64 16 Q68 12 76 12 H166 Q178 12 181 22 L188 44 V66 H12Z','M57 34 L71 19 H98 V34Z M104 19 H138 V34H104Z M144 19 H167 Q173 19 175 25 L178 34 H144Z'],
-  offroad:['4x4','M18 63 V38 L52 36 L60 13 H168 Q174 13 174 19 V63Z M174 26 h10 v30 h-10Z','M66 19 H94 V35 H59Z M101 19 H132 V35 H101Z M139 19 H167 V35 H139Z'],
-  pickup:['Pickup','M8 64 V46 Q8 40 18 38 L40 35 L54 17 Q57 14 64 14 H106 Q114 14 114 22 V40 H192 V66 H8Z','M48 35 L60 20 H80 V35Z M86 20 H106 Q108 20 108 23 V35 H86Z'],
-  minivan:['Minivan','M10 62 V52 Q10 44 22 42 L38 39 L72 16 Q78 13 86 13 H168 Q182 13 186 28 L190 46 V66 H10Z','M50 37 L76 20 H96 V37Z M102 20 H138 V37H102Z M144 20 H168 Q176 20 179 28 L181 37 H144Z'],
-  van:['Cargo van','M10 64 V46 Q10 42 18 40 L30 37 L46 13 Q48 10 56 10 H186 Q192 10 192 18 V66 H10Z','M38 36 L51 16 H72 V36Z M78 16 H96 V36 H78Z']
-};
-const COLORS=['#d9363e','#1769d1','#14202e','#f2f3f5','#9aa3ad','#2e7d4f','#f0a21c','#7b4fc4','#7a4a32'];
-const art=(body,color)=>{const b=BODIES[body]||BODIES.sedan,c=COLORS.includes(color)?color:COLORS[1];
-  return `<svg viewBox="0 0 200 86" role="img" aria-label="${b[0]}"><path d="${b[1]}" fill="${c}" stroke="#8b95a3" stroke-width="1.5" stroke-linejoin="round"/><path d="${b[2]}" fill="#bfe0f5" stroke="#5d7488" stroke-width="1"/>`+
-  [52,150].map(x=>`<circle cx="${x}" cy="66" r="15" fill="#1d232b" stroke="#8b95a3" stroke-width="1.5"/><circle cx="${x}" cy="66" r="6.5" fill="#cfd5dc"/>`).join('')+'</svg>'};
-const picture=c=>c.photo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.photo)?`<img src="${c.photo}" alt="">`:art(c.body,c.color);
+/* ---------- car photos ---------- */
+const CAMERA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" role="img" aria-label="No photo yet"><path d="M3 8.5A1.5 1.5 0 0 1 4.500 7H7l1.500-2.500h7L17 7h2.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500Z"/><circle cx="12" cy="13" r="3.500"/></svg>';
+const picture=c=>c.photo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(c.photo)?`<img src="${c.photo}" alt="">`:CAMERA;
 
 /* ---------- data ---------- */
 const carName=c=>c.nickname||[c.year,c.make,c.model].filter(Boolean).join(' ')||'My car';
@@ -152,7 +133,7 @@ function carRow(c){
   return `<button class="panel car" data-open="${esc(c.id)}">${picture(c)}<span>${esc(carName(c))}<small>${[c.plate?esc(c.plate):'',odometer(c)?mi(odometer(c)):''].filter(Boolean).join(' · ')}</small>${note.map(n=>`<small class="${n[0]}">${esc(n[1])}</small>`).join('')}</span></button>`;
 }
 function home(){
-  if(!S.cars.length)return `<h1>Garage</h1><div class="panel hero">${art('sedan',COLORS[0])}<p>Add your car, pick its picture, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
+  if(!S.cars.length)return `<h1>Garage</h1><div class="panel hero">${CAMERA}<p>Add your car and a photo of it, then log oil changes and repairs.</p><button class="pri" data-a="addcar" style="width:100%">Add a car</button></div><p class="mute">Already use this on another device? Connect GitHub in Settings first.</p>`;
   const old=byName(S.cars.filter(c=>c.archived));
   return `<h1>My cars</h1>${active().map(carRow).join('')||'<p class="mute">All your cars are archived.</p>'}<div class="row"><button data-a="addcar">Add a car</button></div>${old.length?'<h2 class="mute">Archived</h2>'+old.map(carRow).join(''):''}`;
 }
@@ -215,10 +196,8 @@ function recForm(){
 function carForm(){
   const c=form.data;
   return `<h1>${form.id?'Edit car':'Add a car'}</h1>
-  <div class="panel"><h2>Picture</h2><label>Body style</label><div class="gallery">${Object.entries(BODIES).map(([k,v])=>`<button data-body="${k}" aria-pressed="${!c.photo&&c.body===k}">${art(k,c.color)}${v[0]}</button>`).join('')}</div>
-  <label>Color</label><div class="sw">${COLORS.map((x,i)=>`<button data-color="${x}" style="background:${x}" aria-label="${['Red','Blue','Black','White','Silver','Green','Yellow','Purple','Brown'][i]}" aria-pressed="${c.color===x}"></button>`).join('')}</div>
-  ${c.photo?`<div class="hero" style="margin-top:10px">${picture(c)}</div>`:''}
-  <div class="row"><button data-a="photo">${c.photo?'Change photo':'Use my own photo'}</button>${c.photo?'<button class="del" data-a="nophoto">Remove photo</button>':''}<input type="file" id="ph-file" accept="image/*" class="hidden"></div></div>
+  <div class="panel"><h2>Photo</h2><div class="hero" style="margin-top:10px">${picture(c)}</div>
+  <div class="row"><button data-a="photo">${c.photo?'Change photo':'Upload a photo'}</button>${c.photo?'<button class="del" data-a="nophoto">Remove photo</button>':''}<input type="file" id="ph-file" accept="image/*" class="hidden"></div></div>
   <div class="panel"><h2>Car</h2>${field('nickname','Nickname',c.nickname,'placeholder="Optional"')}
   <div class="pair">${field('year','Year',c.year,'inputmode="numeric" maxlength="4"')}${field('make','Make',c.make)}</div>${field('model','Model',c.model)}
   ${field('vin','VIN',c.vin,'maxlength="17" autocapitalize="characters" autocorrect="off" spellcheck="false"')}
@@ -244,7 +223,7 @@ function render(force){
 const show=()=>{render(true);scrollTo(0,0)};
 const openRec=(r,id)=>{form={kind:'rec',id,data:{...r}};show()};
 const newRec=type=>openRec({type,date:today(),mileage:'',cost:'',tax:'',shop:'',notes:'',carId:cur().id},null);
-const openCar=c=>{form={kind:'car',id:c?.id||null,data:c?{...c}:{body:'sedan',color:COLORS[1]}};show()};
+const openCar=c=>{form={kind:'car',id:c?.id||null,data:c?{...c}:{}};show()};
 
 /* ---------- other apps on the same web address ---------- */
 function other(){for(const k of ['wm-github-v1','vm-github-v1'])try{const g=JSON.parse(localStorage.getItem(k));if(g?.repo&&g?.token)return g}catch(e){}return null}
@@ -349,8 +328,6 @@ document.addEventListener('click',async e=>{
   else if(d.open){localStorage.setItem(CUR,d.open);view='dash';show()}
   else if(d.car){localStorage.setItem(CUR,d.car);render(true)}
   else if(d.rec){const r=S.records.find(x=>x.id===d.rec);if(r)openRec(r,r.id)}
-  else if(d.body){form.data.body=d.body;delete form.data.photo;render(true)}
-  else if(d.color){form.data.color=d.color;render(true)}
   else if(d.a)await A[d.a]();
 });
 main.addEventListener('input',e=>{

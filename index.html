@@ -70,11 +70,14 @@ button.pri{border:0;background:linear-gradient(120deg,var(--brand),var(--brand2)
 .car svg,.car img{border-radius:12px}
 nav{background:rgb(16 18 24/.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .toast{background:#f2f4f8;color:#0a0b0f}
+
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;font-size:11px;font-weight:600;padding:4px 0;border-radius:10px}
+nav button svg{width:23px;height:23px;flex:none}
 </style>
 </head>
 <body>
 <main></main>
-<nav><button data-v="home">Home</button><button data-v="history">History</button><button data-v="car">Car info</button><button data-v="settings">Settings</button></nav>
+<nav><button data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button><button data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></svg>History</button><button data-v="car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17v-5l2-5.500A2 2 0 0 1 6.900 5h10.200A2 2 0 0 1 19 6.500L21 12v5h-2.500M3 17h2.500M9.500 17h5M3 12h18"/><circle cx="7.500" cy="17" r="2"/><circle cx="16.500" cy="17" r="2"/></svg>Car info</button><button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/><circle cx="12" cy="12" r="6.500"/></svg>Settings</button></nav>
 <script src="store.js"></script>
 <script>
 {

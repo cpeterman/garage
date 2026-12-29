@@ -73,6 +73,23 @@ nav{background:rgb(16 18 24/.86);backdrop-filter:blur(16px);-webkit-backdrop-fil
 
 nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;font-size:11px;font-weight:600;padding:4px 0;border-radius:10px}
 nav button svg{width:23px;height:23px;flex:none}
+
+/* wide screens: sidebar and columns */
+@media(min-width:900px){
+  nav{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;padding:20px 12px;border-top:0;border-right:1px solid var(--line)}
+  nav::before{content:'Garage';font-size:20px;font-weight:800;padding:0 12px 14px}
+  nav button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:8px 12px;min-height:44px}
+  main{max-width:1020px;margin:0 auto;padding:24px 28px 40px;box-sizing:content-box}
+  body{padding-left:210px}
+  .toast{left:calc(50% + 105px);bottom:24px}
+  main[data-v=home],main[data-v=dash],main[data-v=car],main[data-v=settings],main[data-v=carform]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start;align-items:start}
+  main[data-v]>*{grid-column:1/-1;min-width:0}
+  main[data-v=home]>.car,main[data-v=car]>.panel,main[data-v=settings]>.panel,main[data-v=carform]>.panel{grid-column:auto}
+  main[data-v=dash]>.hero{grid-column:1;grid-row:span 3;align-self:stretch}
+  main[data-v=dash]>.stats,main[data-v=dash]>.quick,main[data-v=dash]>.panel:has(>dl){grid-column:2}
+  main[data-v=dash]>.hero img,main[data-v=car]>.hero img{max-height:300px}
+  main[data-v=history],main[data-v=recform]{max-width:720px}
+}
 </style>
 </head>
 <body>
@@ -221,6 +238,7 @@ function render(force){
   if(!force&&(form||html===painted))return;
   if(!force&&view==='settings'&&['g-repo','g-token'].includes(document.activeElement?.id)){$('g-msg').textContent=Sync.message;return}
   main.innerHTML=painted=html;
+  main.dataset.v=form?form.kind+'form':view;   // lets the wide layout arrange each screen
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===(view==='dash'?'home':view)));
 }
 const show=()=>{render(true);scrollTo(0,0)};
